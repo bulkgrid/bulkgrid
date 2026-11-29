@@ -30,6 +30,12 @@ Local dirty inputs cannot establish an accepted release commit. Commit the revie
 
 ## MCP submission checks
 
+Upload the portable ZIP through **With MCP** in the OpenAI Plugins dashboard. Verify the domain, connect Bulkgrid with OAuth, and check that the scan lists the intended tools. After approval and publication, users install Bulkgrid from the directory and sign in when prompted. They do not add an MCP URL themselves.
+
+Bulkgrid advertises dynamic client registration through OAuth discovery. Keep the portable MCP configuration to the transport and URL for local Codex installs. Codex `0.167.0-alpha.3.2` discovered the server with this configuration but skipped it when the server entry included OpenAI's OAuth extension. If the submission dashboard requires explicit settings, prepare a separate submission ZIP and verify the hosted install before publishing.
+
+For local ChatGPT testing, follow [OpenAI's registered connection instructions](https://developers.openai.com/plugins/build/plugins#create-and-test-a-plugin-locally-with-an-mcp-server). Keep the local `.app.json` mapping out of the public ZIP.
+
 Before submission, complete the checks in the [OpenAI MCP requirements](https://developers.openai.com/plugins/plugin-guidelines#mcp-requirements).
 Automated package tests do not replace these live checks:
 
