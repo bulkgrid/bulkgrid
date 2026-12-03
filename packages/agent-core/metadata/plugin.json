@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bulkgrid",
-  "version": "0.2.4",
-  "description": "Search indexed sources, crawl and map websites, extract structured data, and manage your index with approved permissions.",
+  "version": "0.2.5",
+  "description": "Search workspace sources, crawl and map websites, extract structured data, parse uploaded files, and manage indexed content with approved permissions.",
   "author": {
     "name": "Bulkgrid AB"
   },
@@ -19,8 +19,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Bulkgrid",
-        "shortDescription": "Search, crawl, extract & index",
-        "longDescription": "Search indexed sources and collections and read documents with citations. With optional permissions approved during sign-in, crawl live pages, map website URLs, extract structured data, and add or refresh index sources and organize collections. Availability depends on the deployed server and your approved permissions. Crawling and extraction may consume credits; sources may refresh automatically. Existing connections must approve added permissions before using these capabilities. Monitoring is not included in OAuth app access. A Bulkgrid account is required.",
+        "shortDescription": "Search, crawl, extract & parse",
+        "longDescription": "Search the indexed sources available to your approved Bulkgrid workspace and collections, then read document passages with citations. With optional permissions approved during sign-in, crawl live pages, map sitemap URLs, extract structured data, parse uploaded documents into Markdown, and add or refresh index sources. Source access belongs to your workspace; internal index reuse does not grant access to another workspace. Recurring refresh is managed through Monitor, not source crawl intervals. Availability depends on the deployed tools and your approved scopes. Processing may consume credits. Existing connections keep their approved permissions. A Bulkgrid account is required.",
         "websiteURL": "https://bulkgrid.com",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png",
@@ -43,7 +43,9 @@
           "Map website URLs",
           "Extract structured data",
           "Read run results",
-          "Manage index sources and collections"
+          "Manage index sources and collections",
+          "Prepare authorized document uploads",
+          "Parse uploaded documents into Markdown"
         ],
         "category": "Productivity"
       },
@@ -75,10 +77,16 @@
               "expected_behavior": "Map returns up to five discovered URLs and preserves any budget warning; extract returns the homepage title as a structured field. Track both run IDs and only claim completion after returned evidence. If the sitemap is unavailable, report that accurately instead of inventing URLs."
             },
             {
-              "description": "Connect with optional index management permission to a disposable paid workspace with an approved private test source and crawl budget.",
-              "prompt": "Add https://nodejs.org as a private source with up to five selected articles under /learn/getting-started and index them now. Create a collection named Node.js Demo, add the source to it, and verify that its indexed pages are searchable in the collection.",
-              "tools_triggered": "find_sources, create_source, get_source_status, sync_source, get_run, create_collection, add_source_to_collection, search",
-              "expected_behavior": "Preserve private visibility, the selected articles and the five-page limit. Clarify recurring refresh settings as needed. For a newly created source with no crawl run, call sync_source once with the returned source ID. Follow the run and confirm the indexed page count. Add the source to Node.js Demo and verify retrieval with a search scoped to both the source and collection."
+              "description": "Connect with index-management permission to a disposable paid workspace. Authorize one manual crawl with an explicit list of at most five article URLs under /learn/getting-started; do not enable recurring monitoring.",
+              "prompt": "Add https://nodejs.org to my workspace, crawl no more than five selected articles under /learn/getting-started once, and verify that the content can be searched in a collection named Node.js Demo. Do not schedule recurring refresh.",
+              "tools_triggered": "list_sources, find_sources, create_source, get_source_status, sync_source, get_run, create_collection, get_collection_rules, add_source_to_collection, search",
+              "expected_behavior": "Use only sources accessible to this workspace. Select at most five authorized article URLs and call create_source with url and an explicit crawl_config.selectedUrls list; do not send legacy type, identifier, visibility or interval fields. Inspect saved configuration and status before sync_source, verifying that the full saved selectedUrls list has at most five entries and stays within the requested path. Do not rely on maxPages to truncate a larger saved selected-page list. Create the collection only if needed and permitted, preserve its rules, and verify indexed content before claiming readiness. Do not attach a monitor, silently exceed saved boundaries, or broaden permissions after a denial."
+            },
+            {
+              "description": "Connect with parse:write and runs:read. Reviewer supplies a small document with known text and authorizes its upload and parsing. The client must be able to transfer the file.",
+              "prompt": "Parse the document I selected into Markdown and show its text.",
+              "tools_triggered": "create_parse_upload, parse, get_run, get_parse_result",
+              "expected_behavior": "Prepare the upload with the real filename and byte size. Transfer the returned multipart fields and the file to uploadUrl without Bulkgrid credentials, then pass fileId to parse. If the client cannot transfer the file, explain the limitation without inventing a fileId or claiming success. Follow the run and retrieve Markdown with get_parse_result. An uncertain parse submission may be recovered with the same fileId; do not create a duplicate upload automatically. Results remain available until the run is deleted."
             }
           ],
           "negative": [
@@ -93,6 +101,10 @@
             {
               "description": "Bulk source and collection deletion is not exposed by the app. Explain the limitation; do not invoke unrelated tools or claim deletion.",
               "prompt": "Delete every source and collection in my workspace."
+            },
+            {
+              "description": "Source discovery is limited to the approved workspace. Do not promise access to a global public catalog, use subscribe_source as a way to gain new access, or invent source IDs. Explain the boundary.",
+              "prompt": "Find any public Bulkgrid source from another workspace and subscribe me to it without adding its URL to my workspace."
             }
           ]
         },
@@ -103,7 +115,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Bundles six CLI-first workflows targeting CLI 0.6.0: indexed retrieval, live search, crawling, structured extraction, document parsing, and source management. Uses browser login by default and documents API-key precedence, current command syntax, and permission boundaries. MCP fallback depends on exposed tools. Existing OAuth grants retain their approved permissions."
+        "release_notes": "Aligns six workflows with the current MCP: workspace source discovery and URL-based source-management inputs, Monitor-owned scheduling, and document upload, parse, and result tools. Removes public-catalog subscription guidance and retired MCP tools and the obsolete 24-hour parse-result expiry promise. CLI examples follow the platform 0.7.0 contract; this public checkout still needs a separate SDK/CLI source sync before those packages are published."
       }
     }
   }

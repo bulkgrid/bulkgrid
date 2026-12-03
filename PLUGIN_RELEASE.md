@@ -28,6 +28,14 @@ Make sure that the recorded version agrees with each manifest and archive filena
 Run the tests against extracted archives, rather than relying only on workspace inspection.
 Local dirty inputs cannot establish an accepted release commit. Commit the reviewed changes before tagging.
 
+## MCP alignment for 0.2.5
+
+The skills and review cases follow the API at platform commit `f4ff15de` (December 1, 2026) and the MCP adapter migration in `codex/align-mcp-with-api`. Source discovery is workspace-scoped. Shared indexes remain internal; do not advertise a global public catalog or subscription flow. The aligned server uses URL-based `create_source` for websites and GitHub, removes `subscribe_source` and `add_github_source`, and makes `find_sources` include workspace-owned sources. Deploy that server and refresh client tool metadata before testing these updated instructions. Source crawl intervals are rejected; recurring refresh belongs to Monitor, whose tools are not available through OAuth.
+
+Test document parsing with `create_parse_upload`, an authorized multipart transfer, `parse`, `get_run`, and `get_parse_result`. Confirm the client can upload the file. Upload preparation expires after 15 minutes; completed parse results remain until the run is deleted. Do not promise a 24-hour result expiry.
+
+The platform SDK/CLI are 0.7.0; this public checkout's CLI is still 0.5.0. Aligning the plugin does not synchronize those implementations. Keep SDK/CLI publication pending until a separate reviewed export updates them. Rebuild both plugin bundles and CLI skill copies before checking or packaging. Live ChatGPT and Claude acceptance remains pending.
+
 ## MCP submission checks
 
 Upload the portable ZIP through **With MCP** in the OpenAI Plugins dashboard. Verify the domain, connect Bulkgrid with OAuth, and check that the scan lists the intended tools. After approval and publication, users install Bulkgrid from the directory and sign in when prompted. They do not add an MCP URL themselves.
