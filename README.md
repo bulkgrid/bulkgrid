@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <a><img src="docs/logo/datacircle-most-accurate.svg" alt="Datacircle ranks Bulkgrid Tier 1 for Most Accurate among web scraping API providers, tied with 48 others" width="240" height="162" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/bulkgrid/bulkgrid#top"><img src="https://img.shields.io/github/stars/bulkgrid/bulkgrid?style=social&amp;label=Star%20on%20GitHub" alt="Star Bulkgrid on GitHub" /></a>
+</p>
+
+<p align="center">
   <a href="https://bulkgrid.com">Website</a> ·
   <a href="https://bulkgrid.com/docs">Documentation</a> ·
   <a href="https://bulkgrid.com/dashboard">Dashboard</a> ·
