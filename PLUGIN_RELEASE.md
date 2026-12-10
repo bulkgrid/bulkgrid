@@ -91,6 +91,7 @@ For both Claude and ChatGPT, test:
 - Revoke the old grant through Settings → Connected Apps, reconnect, and verify that both optional capability choices start unchecked.
 - With **Crawl, map and extract**, start bounded test runs, check progress, paginate results, and read collected content and extraction fields. Verify Map returns URLs rather than page content.
 - With **Manage the index**, add or reuse an approved test source, check indexing, create a collection, and update membership within the grant's collection boundaries. Verify the accompanying Crawl and Map access described during consent.
+- Use a workspace-wide **Manage the index** connection on a paid test workspace for a one-time website sync. Check the saved URL list, verify the quote starts no run, and approve the displayed credit amount in chat. After approval, verify the run reaches indexing, search within the demo collection, and confirm the sync did not create a recurring refresh.
 - Denied scopes, inaccessible collections, and API quota errors remain errors; uncertain mutations are not automatically repeated.
 - Monitoring tools remain unavailable through OAuth, and revoking the connection removes its access.
 
