@@ -50,7 +50,11 @@ For collections, use `list_source_collections` / `sources collections` and `get_
 
 When the user selects specific pages or folders, inspect the collection's existing rules and use rules for those exact URLs or folders. Use `add_source_to_collection`, `sources include <sourceId> <collectionId>`, or SDK `.addSource({sourceId, collectionId})` only when the user requests inclusion of the entire source. These commands create a source-wide rule. A selected URL list, page limit, or small indexed count does not narrow that rule. The rule also covers documents added to the source later.
 
-If existing rules already cover the requested pages without including other pages from that source, use them as they are. If rules need to change, preserve unrelated rules and only use a tool that can set the requested URL or folder scope. If the plugin lacks that tool, explain the limitation and leave the collection rules unchanged. The user can set scoped rules in the Bulkgrid dashboard. Do not open the dashboard or switch interfaces on the user's behalf. If the request combines a paid crawl with collection setup, explain any collection blocker before asking the user to approve the crawl.
+If existing rules already cover the requested pages without including other pages from that source, use them as they are. For selected pages, call `add_urls_to_collection` with `collectionId`, `sourceId`, and the exact approved, indexed `urls` (up to 20 per call). It requires `collections:write`. Check the URLs against source-scoped search results or available run results after indexing. If a returned URL differs from an approved URL, ask before including it.
+
+Check `includedUrls` in the response. For any `unconfirmedUrls`, inspect `get_collection_rules` and report any rules that are still missing. Preserve unrelated rules. Verify that each selected page is searchable with the collection ID. If the pages are already indexed, resume from collection setup and verification using the existing source and collection IDs.
+
+If the plugin lacks a tool that can write the requested URL or folder rules, explain the limitation and leave the collection rules unchanged. The user can set scoped rules in the Bulkgrid dashboard. Do not open the dashboard or switch interfaces on the user's behalf. If the request combines a paid crawl with collection setup, explain any collection blocker before asking the user to approve the crawl.
 
 ## Inspect and bound the work
 
