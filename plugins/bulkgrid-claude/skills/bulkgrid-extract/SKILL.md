@@ -6,7 +6,9 @@ license: Apache-2.0
 
 # Extract structured data from pages
 
-Use exposed MCP `extract` for requested fields from live URLs. Inspect the active schema and granted tools first; tools are filtered by consent and scopes. With a terminal, `bulkgrid extract` is an alternative. Check `bulkgrid --version` and the relevant command's `--help`; these instructions target CLI 0.7.0 or newer. Check `bulkgrid status` first and use `bulkgrid login` if no session exists. Browser login is the default; no API key is required. An existing `BULKGRID_API_KEY` takes precedence over saved OAuth credentials. For browser login, leave that variable unset; never print credentials or switch identities to bypass a denial. Use the same `BULKGRID_URL` or `--url` deployment for login and commands.
+When the user selects the Bulkgrid plugin, check that the active connection exposes `extract` and the tools needed to read its results. If the connection lacks permission, tell the user to reconnect Bulkgrid and approve **Crawl, map, extract and parse**. Wait for the user to confirm that they approved access. If the required tool is still missing after approval, explain what the connection supports. Do not start sign-in or switch to the browser, CLI, or API to work around missing access.
+
+For a separate terminal workflow, use `bulkgrid extract`. Check `bulkgrid --version` and the relevant command's `--help`. These instructions target CLI 0.7.0 or newer. Check `bulkgrid status` first and use `bulkgrid login` if no session exists. Browser login is the default. An existing `BULKGRID_API_KEY` takes precedence over saved OAuth credentials. For browser login, leave that variable unset. Never print credentials. Use the same `BULKGRID_URL` or `--url` deployment for login and commands.
 
 ## Choose what “parse” means
 
@@ -24,7 +26,7 @@ Document-link discovery does not itself parse documents. Route file parsing to `
 
 Use the user's URLs, requested fields and output format. Resolve ambiguity only when it materially changes the result. Mapping through `bulkgrid-crawl` or live search through `bulkgrid-search` can discover candidate URLs, but keep any additional discovery and extraction within the authorized scope and budget. Reuse known run results when they satisfy the request.
 
-For OAuth web operations, approve **Crawl, map, extract and parse** during browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. Refreshing tokens or installing skills does not add scopes. MCP connections have their own client-managed consent; reconnect through that client if needed. Extraction requires `extract:write`, inspection `runs:read`, and page results `results:read`. MCP requires `mcp:use` alongside the operation scopes for OAuth and API keys. Without a terminal, use exposed MCP `extract` or an already configured SDK/API interface. Never request secrets in chat or bypass scope failures.
+For CLI OAuth, approve **Crawl, map, extract and parse** during browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. The plugin and CLI manage consent separately. Extraction requires `extract:write`, inspection `runs:read`, and page results `results:read`. MCP requires `mcp:use` alongside the operation scopes for OAuth and API keys. Never request secrets in chat.
 
 ## Design the schema
 
@@ -66,8 +68,8 @@ For requested schema generation, the REST endpoint `POST /api/v1/extract/schema`
 ## Execute, inspect and deliver
 
 1. Submit MCP `extract` or CLI `bulkgrid extract` once and retain the run ID. A run acknowledgement is not the extracted data. MCP success may be wrapped in `structuredContent.result`; inspect errors separately.
-2. Inspect `bulkgrid runs get RUN_ID`. Without a terminal, use `get_run` or `client.runs.get(id)`. Poll at a modest interval (normally 5–10 seconds), respecting retry delays and a bounded wait (normally about a minute). Stop at `completed`, `failed`, or `cancelled`; on timeout report the ID and current status. CLI 0.7.0 does not expose `runs wait`.
-3. Run `bulkgrid runs results RUN_ID --page 1 --limit 20` and continue until `total` is covered. Without a terminal, read `list_run_results` or `client.runs.results(id, {page: 1, limit: 20})`. Follow the live pagination schema; SDK responses include `results`, `page`, `limit`, and `total`.
+2. Read run status with MCP `get_run`, CLI `bulkgrid runs get RUN_ID`, or SDK `client.runs.get(id)` on the same connection used for submission. Poll at a modest interval (normally 5–10 seconds) and respect retry delays. Stop at `completed`, `failed`, or `cancelled`. If the wait expires, report the ID and status. CLI 0.7.0 does not expose `runs wait`.
+3. Use MCP `list_run_results`, CLI `bulkgrid runs results RUN_ID --page 1 --limit 20`, or SDK `client.runs.results(id, {page: 1, limit: 20})` on that connection. Follow the active pagination fields until all results are covered.
 4. Inspect each result's `error_message` and `extraction_data`. Check the returned shape before using it; when it contains the extraction envelope, requested fields are in `data`, with metadata such as `sources_used`. Do not mistake metadata for requested fields or treat a failed page as an empty valid record.
 5. Validate records against the requested schema, then check suspicious or material values against available source content. Report missing, ambiguous, or unsupported values honestly. Keep failed pages separate from successful records; a completed run can have partial failures.
 6. Deliver the requested JSON/table with source URLs, run ID and material limitations. Report actual coverage rather than describing a sample as the whole site. Never silently drop failed pages or coerce absent values into invented data.

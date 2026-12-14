@@ -1,6 +1,6 @@
 ---
 name: bulkgrid-sources
-description: Inspect and add Bulkgrid workspace sources, assess ingestion scope, organize collection access, and check indexing readiness. Use when the user asks to prepare or manage content for retrieval; recurring refresh is configured through Monitor.
+description: Inspect and add Bulkgrid workspace sources, assess ingestion scope, organize collection access, and check indexing readiness. Use when the user asks to prepare content for retrieval, monitor a page for changes, or schedule a recurring refresh.
 license: Apache-2.0
 ---
 
@@ -10,11 +10,19 @@ Check existing workspace content, establish ingestion boundaries, add the source
 
 Sources belong to the workspace through ownership or workspace membership. The platform may reuse a shared internal index for a public website or repository; that is an implementation detail, not a public catalog or a cross-workspace subscription workflow. Collection rules optionally narrow retrieval and do not replace workspace source access. A source existing elsewhere does not make it searchable by this connection.
 
+## Monitor a page or schedule a recurring refresh
+
+When the user asks to monitor changes or schedule a recurring refresh, check whether their active Bulkgrid connection exposes the required Monitor tool. If the plugin uses OAuth, explain that this connection cannot manage monitors, even with both optional permissions. Reconnecting the OAuth plugin cannot enable Monitor tools. Stop after explaining the limitation.
+
+Keep the current connection in place. Do not open the dashboard, start browser sign-in, switch to the CLI or API, or schedule a host automation in place of a Bulkgrid Monitor. Do not run a one-time crawl or create a source as a substitute. If the user asks how to set up monitoring separately, explain that they can use the Bulkgrid dashboard or a separate MCP connection with an API key that has `mcp:use` and `monitors:write`.
+
 ## Choose an available interface
 
 Use the connected Bulkgrid MCP tools when available for the requested operation. Inspect their live schemas and approved scopes. The aligned MCP source creation uses the same URL-based input as the current API. It requires the updated server deployment and a refreshed client tool catalog. If the exposed schema still requires legacy fields, report that the deployment is behind; do not silently translate confidentiality or scheduling choices. Client tool names may have a prefix. API-key MCP access also requires `mcp:use`.
 
 If the plugin connection lacks permission to add or refresh an index source, stop and tell the user they must reconnect Bulkgrid in their client and approve **Manage the index**. Wait for the user to confirm that they approved access. Then check which tools the connection exposes. Do not start sign-in, open the dashboard, switch to the CLI or API, or change credentials to work around missing permission. If the connection already has the required access, report any missing tool or workspace restriction.
+
+If the user asks the plugin to delete every source or collection, explain that the connection has no bulk deletion tool and stop. Do not open the dashboard or attempt individual deletions as a substitute.
 
 For a separate terminal workflow, check `bulkgrid --version` and the relevant command's `--help`. The current URL-based add workflow below targets CLI/SDK 0.7.0 or newer; older installed versions and repository snapshots can lag. Do not copy new arguments into an older client without checking support. CLI output is JSON.
 
@@ -34,7 +42,7 @@ If an existing CLI grant lacks required scopes, explain the missing access and u
 
 `find_sources` searches workspace-owned sources and shared indexes explicitly added to that workspace, using a name or stored-URL substring. It returns workspace source-list statistics and requires `sources:read`. The CLI/SDK search operation can still use an older shared-index-only endpoint, so do not assume those interfaces return the same coverage. For retrieval discovery, use `list_sources` with `search:query`. Use aliases only when the live schema exposes them.
 
-The aligned MCP removes `subscribe_source` and `add_github_source`. Use `create_source` with the website or repository URL to add workspace access; do not call a legacy subscription endpoint to gain access by ID.
+The aligned MCP removes `subscribe_source` and `add_github_source`. Use `create_source` with a website or repository URL when the user asks to add it to their workspace. If they ask to subscribe to another workspace's source, explain the workspace boundary and stop. Do not use a legacy subscription endpoint or add the URL as a substitute.
 
 For collections, use `list_source_collections` / `sources collections` and `get_collection_rules` / `sources rules <collectionId>` (`collections:read`), then `add_source_to_collection` / `sources include <sourceId> <collectionId>` (`collections:write`). MCP `create_collection` is available with `collections:write` when exposed by the connection. SDK equivalents are `client.index.collections.list()`, `.rules(id)`, `.create(input)`, and `.addSource({sourceId, collectionId})`. A collection-restricted grant does not automatically gain access to a newly created collection.
 
@@ -71,7 +79,7 @@ URL creation handles website or GitHub repository URLs and establishes workspace
 
 For GitHub, pass `https://github.com/{owner}/{repo}`, optional `ref`, and `connection_id` for a workspace-authorized private repository. A workspace connection creates a workspace-owned GitHub index; an unconnected public repository uses shared storage. Preserve any private-storage requirement when migrating an old GitHub workflow instead of simply dropping visibility. Use `list_github_connections` and `analyze_github_source` when needed. GitHub `crawl_config` accepts `includePaths` and `excludePaths` only, not website page/depth settings. Retain any initialization `run` and `dispatchDeferred` flag.
 
-Recurring refresh belongs to a workspace Monitor. An optional inline `monitor` also requires `monitors:write`, which current OAuth grants do not include; do not attach it through an OAuth connection without the scope. Without `monitor`, creation adds no new automatic schedule and preserves an existing one. For requested scheduling, use an authorized API-key interface or the dashboard. Treat any returned `signing_secret` as sensitive and omit it from summaries. Manual `sync_source` is a separate authorized operation and may consume credits.
+An inline `monitor` requires `monitors:write`. If an OAuth user asks to add a source with recurring refresh, explain the limit and wait for their approval before adding the source without a new schedule. Creation without `monitor` preserves an existing schedule. Treat any returned `signing_secret` as sensitive and omit it from summaries. Manual `sync_source` is a separate authorized operation and may consume credits.
 
 ## Verify creation, organization, and readiness
 

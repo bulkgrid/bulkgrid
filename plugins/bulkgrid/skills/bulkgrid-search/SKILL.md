@@ -6,25 +6,23 @@ license: Apache-2.0
 
 # Search the web
 
-Use `bulkgrid search` when a terminal is available. Check `bulkgrid --version` and the relevant command's `--help`; the examples below use the CLI 0.7.0 command shape. Older builds can differ; follow installed help. Check `bulkgrid status` first and use `bulkgrid login` if no session exists. Browser login is the default; no API key is required. An existing `BULKGRID_API_KEY` takes precedence over saved OAuth credentials. For browser login, leave that variable unset; never print credentials or switch identities to bypass a denial. Use the same `BULKGRID_URL` or `--url` deployment for login and commands.
+When the user asks the Bulkgrid plugin for live web, image, or news search, explain that the current MCP search tool retrieves indexed content. Approving optional crawl access does not add live search. Offer indexed search if it would help and wait for the user to choose. Do not open a browser, start sign-in, or switch to the CLI or another service to perform live search without the user's approval.
 
-Without a terminal, use an exposed Bulkgrid tool only if its schema explicitly supports live search, or an already configured SDK/API-key interface. Keep the same permission and source boundaries; do not switch credentials to bypass a denial.
+For a separate terminal workflow, use `bulkgrid search`. Check `bulkgrid --version` and the relevant command's `--help`. These examples use CLI 0.7.0. Older builds can differ. Check `bulkgrid status` first and use `bulkgrid login` if no session exists. Browser login is the default. An existing `BULKGRID_API_KEY` takes precedence over saved OAuth credentials. For browser login, leave that variable unset. Never print credentials or switch identities to bypass a denial. Use the same `BULKGRID_URL` or `--url` deployment for login and commands.
 
 ## Choose the right search
 
 | Request | Interface |
 | --- | --- |
-| Search live web pages, images, or news | CLI `bulkgrid search`; SDK `client.search()` / REST fallback |
-| Search indexed sources and collections | CLI `bulkgrid index search`; MCP `search` fallback; follow `bulkgrid-index` |
-| Find URLs in a website's sitemaps | CLI `bulkgrid map`; MCP `map` fallback; follow `bulkgrid-crawl` |
+| Search live web pages, images, or news | CLI `bulkgrid search` or an already configured SDK or REST connection chosen by the user |
+| Search indexed sources and collections | Follow `bulkgrid-index` for MCP `search` or CLI `bulkgrid index search` |
+| Find URLs in a website's sitemaps | Follow `bulkgrid-crawl` for MCP `map` or CLI `bulkgrid map` |
 | Read known pages or follow site links | Follow `bulkgrid-crawl` |
 | Extract named fields from discovered pages | Follow `bulkgrid-extract` |
 
-The current MCP exposes no live web-search tool. Its `search` tool retrieves indexed passages. Do not present it as live search, invent a `web_search` tool, or assume that optional crawl consent adds live-search tooling. If only indexed retrieval is available, explain the limitation and offer indexed evidence as a different output. Do not silently substitute it for live results.
-
 ## Configure access and the request
 
-Plain live search uses `search:query`, included in default browser-login consent. For `--crawl` and saved run/result access, approve **Crawl, map, extract and parse** during browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. Refreshing tokens or installing skills does not add scopes. MCP connections have their own client-managed consent; reconnect through that client if needed. Search requires `search:query`. Adding `--crawl` also requires `runs:write`; reading saved runs requires `runs:read`, and collected pages require `results:read`. These scopes also apply to explicitly configured API keys. Commands return JSON to stdout; use shell redirection (`> results.json`) to save it. Preserve any returned run reference.
+Live search uses `search:query`, included in default CLI OAuth consent. For `--crawl` and saved run or result access, approve **Crawl, map, extract and parse** during CLI browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. Adding `--crawl` also requires `runs:write`. Reading saved runs requires `runs:read`, and collected pages require `results:read`. These scopes also apply to explicitly configured API keys. Commands return JSON to stdout. Use shell redirection (`> results.json`) to save it. Preserve any returned run reference.
 
 Provide a focused `query` (1–500 characters), `type` (`web`, `images`, or `news`), and a small `limit` (1–10; default 10). CLI 0.7.0 exposes `--type`, `--limit`, and `--crawl`; country, language and location options require a supporting SDK/API interface. Preserve the user's subject and scope, and keep credentials and unrelated private context out of queries.
 
