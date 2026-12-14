@@ -46,7 +46,7 @@ Use the tools exposed by the connected Bulkgrid MCP server. Client tool names ma
 
 If a tool is missing, check the active connection's schema and explain the limitation. If the plugin lacks permission, tell the user which permission they must approve when reconnecting. Wait for the user to confirm. Do not start sign-in or switch to another interface to work around missing access.
 
-If MCP is needed and there is no connection, direct the user to add `https://bulkgrid.com/api/v1/mcp` in the client's remote MCP settings and sign in through the client. OAuth authorization and credential storage are managed by that client. API-key connections require `mcp:use` and `search:query`. Do not ask for credentials in chat or change client settings unless asked. CLI login and API-key access are separate from the client's MCP sign-in.
+If the user selects the Bulkgrid plugin and it is disconnected, ask them to connect it through the client's plugin controls. For a separately requested manual MCP setup, use `https://bulkgrid.com/api/v1/mcp` in the client's remote MCP settings. The client manages OAuth and credential storage. API-key connections require `mcp:use` and `search:query`. Do not ask for credentials in chat or change client settings unless asked. CLI login and API-key access are separate from the client's MCP sign-in.
 
 Resolve a collection name with `list_collections({})` and use its returned `id` as `collectionId`. Resolve a source name or URL with `list_sources`; use its returned `id` in `sourceIds`. Never invent IDs or pass a collection name where an ID is required. If similarly named sources or collections could change the answer, ask which one the user means.
 

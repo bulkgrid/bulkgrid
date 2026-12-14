@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bulkgrid",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Search workspace sources, crawl and map websites, extract structured data, parse uploaded files, and manage indexed content with approved permissions.",
   "author": {
     "name": "Bulkgrid AB"
@@ -95,7 +95,7 @@
               "prompt": "Crawl https://example.com and add it to my index."
             },
             {
-              "description": "Monitoring is not available through OAuth. Explain the limitation without claiming to create a monitor.",
+              "description": "Explain that the active OAuth connection cannot create a monitor, even with both optional permissions. Stop without opening a browser, starting sign-in, or substituting a one-time crawl or another scheduled task.",
               "prompt": "Monitor https://example.com for changes."
             },
             {

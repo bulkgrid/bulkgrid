@@ -27,7 +27,7 @@ Use `bulkgrid-search` for live discovery and `bulkgrid-index` for indexed retrie
 
 For CLI OAuth, approve **Crawl, map, extract and parse** during browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. The plugin and CLI manage consent separately. Map, Crawl and Deep Crawl require `runs:write`. Reading runs requires `runs:read`, and page results and content require `results:read`. MCP requires `mcp:use` alongside the operation scopes for OAuth and API keys. Never request credentials in chat.
 
-Proceed within the user's established URLs, paths, page limits and budget. Ask only about material unresolved choices. A discovery request does not authorize crawling every result, creating an indexed source, or recurring refresh. Do not treat a page limit as a monetary cap.
+Proceed within the user's established URLs, paths, page limits and budget. Ask only about material unresolved choices. A discovery request does not authorize crawling every result, creating an indexed source, or recurring refresh. Do not treat a page limit as a monetary cap. For monitoring changes or recurring refresh, follow [bulkgrid-sources](../bulkgrid-sources/SKILL.md#monitor-a-page-or-schedule-a-recurring-refresh).
 
 MCP creation calls take JSON arguments: `crawl` uses `urls` and optional `options`; `map` and `deep_crawl` use `url`, `config`, and optional capture `options` where supported. Omit the internal `type` discriminator; the tools add it. CLI examples below express the same settings through command flags.
 
