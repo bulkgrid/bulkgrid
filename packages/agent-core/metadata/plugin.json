@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bulkgrid",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Search workspace sources, crawl and map websites, extract structured data, parse uploaded files, and manage indexed content with approved permissions.",
   "author": {
     "name": "Bulkgrid AB"

@@ -6,7 +6,11 @@ license: Apache-2.0
 
 # Crawl websites
 
-Use exposed MCP `map`, `crawl`, or `deep_crawl` for the requested operation. Inspect the active schemas and granted tools first; tools are filtered by consent and scopes. With a terminal, the Bulkgrid CLI is an alternative. Check `bulkgrid --version` and the relevant command's `--help`; these instructions target CLI 0.7.0 or newer. Check `bulkgrid status` first and use `bulkgrid login` if no session exists. Browser login is the default; no API key is required. An existing `BULKGRID_API_KEY` takes precedence over saved OAuth credentials. For browser login, leave that variable unset; never print credentials or switch identities to bypass a denial. Use the same `BULKGRID_URL` or `--url` deployment for login and commands.
+When the user selects the Bulkgrid plugin, use its connected MCP tools. Inspect the available `map`, `crawl`, or `deep_crawl` tools and their input fields before starting. If the request also adds a source, check for **Manage the index** before starting either action.
+
+If the plugin connection lacks web-processing permission, stop and tell the user they must reconnect Bulkgrid in their client and approve **Crawl, map, extract and parse**. Wait for the user to confirm that they approved access. Then check which tools the connection exposes. Do not start sign-in, open the in-app browser, run CLI commands, or switch credentials to work around missing permission. If the permission is already approved and a required tool is still missing, report that the connection does not expose it.
+
+For a separate terminal workflow, check `bulkgrid --version` and the relevant command's `--help`. These instructions target CLI 0.7.0 or newer. Check `bulkgrid status` first and use `bulkgrid login` if no session exists. Browser login is the default. An existing `BULKGRID_API_KEY` takes precedence over saved OAuth credentials. For browser login, leave that variable unset. Never print credentials or switch identities to bypass a denial. Use the same `BULKGRID_URL` or `--url` deployment for login and commands.
 
 | Goal | Interface | Result |
 | --- | --- | --- |
@@ -21,7 +25,7 @@ Use `bulkgrid-search` for live discovery and `bulkgrid-index` for indexed retrie
 
 ## Connect and preserve scope
 
-For OAuth web operations, approve **Crawl, map, extract and parse** during browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. Refreshing tokens or installing skills does not add scopes. MCP connections have their own client-managed consent; reconnect through that client if needed. Without a terminal, use the corresponding exposed MCP tool or an already configured SDK/API interface. Map, Crawl and Deep Crawl require `runs:write`; reading runs requires `runs:read`, and page results/content require `results:read`. MCP requires `mcp:use` alongside the operation scopes for OAuth and API keys. Never request credentials in chat.
+For CLI OAuth, approve **Crawl, map, extract and parse** during browser login. If an existing CLI grant lacks required scopes, explain the missing access and use `bulkgrid logout` followed by `bulkgrid login` on the same deployment to approve it. The plugin and CLI manage consent separately. Map, Crawl and Deep Crawl require `runs:write`. Reading runs requires `runs:read`, and page results and content require `results:read`. MCP requires `mcp:use` alongside the operation scopes for OAuth and API keys. Never request credentials in chat.
 
 Proceed within the user's established URLs, paths, page limits and budget. Ask only about material unresolved choices. A discovery request does not authorize crawling every result, creating an indexed source, or recurring refresh. Do not treat a page limit as a monetary cap.
 

@@ -3,7 +3,7 @@
 Bulkgrid plugins search accessible indexed sources and collections, read indexed documents, and cite returned source URLs. With optional consent and a supporting server deployment, they also crawl, map, extract, parse uploaded files, and manage index sources and collections. Source access belongs to the approved workspace; shared storage does not create a public catalog to browse or subscribe to.
 They connect to `https://bulkgrid.com/api/v1/mcp`. Existing connections keep their approved permissions; revoke the old grant in Settings → Connected Apps, reconnect, and select the optional capabilities to enable new operations. Monitoring remains API-key-only.
 
-The prepared `0.2.6` packages add the approval flow for manual source refreshes. Deploy the MCP refresh quote alongside the URL-based source tools and consent flow before testing. Live Claude and ChatGPT acceptance is pending. See the [release acceptance checks](PLUGIN_RELEASE.md#capability-acceptance-for-020).
+The prepared `0.2.7` packages ask users to re-authorize the plugin when its connection lacks a required permission. Deploy the MCP refresh quote alongside the URL-based source tools and consent flow before testing manual refreshes. Live Claude and ChatGPT acceptance is pending. See the [release acceptance checks](PLUGIN_RELEASE.md#capability-acceptance-for-020).
 
 The portable bundle lives in `plugins/bulkgrid/`. The Claude bundle lives in `plugins/bulkgrid-claude/`.
 These are generated files. Edit shared metadata in `packages/agent-core/` and instructions under `skills/`.
