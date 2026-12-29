@@ -1,3 +1,5 @@
+import { deepStrictEqual } from 'node:assert';
+import { buildOpenAiMcp } from './openai.js';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -155,6 +157,34 @@ function archiveDigest(contents: Buffer): string {
   return createHash('sha256').update(contents).digest('hex');
 }
 
+export async function createSubmissionArchive(): Promise<string> {
+  const expected = await checkGeneratedOutputs();
+  const output = OUTPUTS.find(({ id }) => id === 'bulkgrid');
+  assert(output, 'Portable plugin output definition is missing');
+  const files = expected.get(output);
+  const mcp = files?.get('mcp.json');
+  assert(files && mcp, 'Portable MCP source is missing');
+  files.set('mcp.json', await buildOpenAiMcp(mcp));
+
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'bulkgrid-openai-'));
+  const staging = path.join(directory, 'package');
+  const archive = path.join(directory, 'bulkgrid-openai.zip');
+  try {
+    for (const [file, contents] of files) {
+      const destination = path.join(staging, file);
+      await mkdir(path.dirname(destination), { recursive: true });
+      await writeFile(destination, contents);
+    }
+    runArchiver('write', archive, staging);
+    const extracted = path.join(directory, 'extracted');
+    runArchiver('extract', archive, extracted);
+    deepStrictEqual(await inventoryPackage(extracted), await inventoryPackage(staging));
+    return archive;
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
+
 export async function createPluginArchives({
   outputDirectory = path.join(ROOT, 'dist/plugins'),
   expectedVersion,
@@ -255,10 +285,14 @@ export async function createPluginArchives({
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   try {
-    const { outputDirectory, expectedVersion } = parseArguments(process.argv.slice(2));
-    const { recordPath, record } = await createPluginArchives({ outputDirectory, expectedVersion });
-    console.log(`Created ${record.artifacts.map(({ file }) => file).join(' and ')}`);
-    console.log(`Release record: ${recordPath}`);
+    if (process.argv.length === 3 && process.argv[2] === '--openai') {
+      console.log(`Submission candidate: ${await createSubmissionArchive()}`);
+    } else {
+      const { outputDirectory, expectedVersion } = parseArguments(process.argv.slice(2));
+      const { recordPath, record } = await createPluginArchives({ outputDirectory, expectedVersion });
+      console.log(`Created ${record.artifacts.map(({ file }) => file).join(' and ')}`);
+      console.log(`Release record: ${recordPath}`);
+    }
   } catch (error) {
     console.error(`Plugin archive failed: ${errorMessage(error)}`);
     process.exitCode = 1;

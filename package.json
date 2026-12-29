@@ -24,6 +24,7 @@
     "export:apply": "tsx scripts/applyExport.ts",
     "plugins:build": "tsx scripts/plugins/build.ts",
     "plugins:check": "tsx scripts/plugins/check.ts",
+    "plugins:submission": "node --import tsx scripts/plugins/archive.ts --openai",
     "plugins:archive": "tsx scripts/plugins/archive.ts --output-dir dist/plugins",
     "test:plugins": "vitest run scripts/plugins",
     "test:export": "vitest run scripts/applyExport.test.ts",

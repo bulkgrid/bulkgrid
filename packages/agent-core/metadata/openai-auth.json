@@ -1,0 +1,9 @@
+{
+  "type": "oauth",
+  "authorizationUrl": "https://zbzdboyxybbsotsusbrq.supabase.co/auth/v1/oauth/authorize",
+  "tokenUrl": "https://zbzdboyxybbsotsusbrq.supabase.co/auth/v1/oauth/token",
+  "registrationUrl": "https://zbzdboyxybbsotsusbrq.supabase.co/auth/v1/oauth/clients/register",
+  "client": {
+    "mode": "dcr"
+  }
+}
