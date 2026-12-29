@@ -340,13 +340,168 @@ function validatePortableManifest(value: Record<string, unknown>, label: string)
       `${label}.keywords must contain strings`,
     );
   }
-  if ('extensions' in value) {
-    assert(isRecord(value.extensions), `${label}.extensions must be an object`);
-    for (const [namespace, extension] of Object.entries(value.extensions)) {
+  assert(
+    isRecord(value.extensions) && isRecord(value.extensions['com.openai']),
+    `${label}.extensions.com.openai is required`,
+  );
+  for (const [namespace, extension] of Object.entries(value.extensions)) {
+    assert(
+      /^(?:[a-z0-9]+\.)+[a-z0-9.-]+$/.test(namespace) && isRecord(extension),
+      `${label}.extensions.${namespace} is invalid`,
+    );
+    if (namespace === 'com.openai') {
+      validateOpenAiMetadata(extension, `${label}.extensions.com.openai`);
+    }
+  }
+}
+
+export function validateOpenAiMetadata(value: Record<string, unknown>, label: string) {
+  assertOnlyKeys(value, new Set(['interface', 'review', 'publication', 'onboardingSkill', 'id']), label);
+  for (const field of ['onboardingSkill', 'id']) {
+    if (field in value) {
+      assert(typeof value[field] === 'string', `${label}.${field} must be a string`);
+    }
+  }
+  assert(isRecord(value.interface), `${label}.interface must be an object`);
+  const listing = value.interface;
+  assertOnlyKeys(
+    listing,
+    new Set([
+      'displayName',
+      'shortDescription',
+      'longDescription',
+      'developerName',
+      'category',
+      'capabilities',
+      'websiteURL',
+      'supportURL',
+      'privacyPolicyURL',
+      'termsOfServiceURL',
+      'defaultPrompt',
+      'brandColor',
+      'brandColorDark',
+      'composerIcon',
+      'composerIconDark',
+      'logo',
+      'logoDark',
+    ]),
+    `${label}.interface`,
+  );
+  for (const [field, content] of Object.entries(listing)) {
+    if (field === 'capabilities' || field === 'defaultPrompt') {
       assert(
-        /^(?:[a-z0-9]+\.)+[a-z0-9.-]+$/.test(namespace) && isRecord(extension),
-        `${label}.extensions.${namespace} is invalid`,
+        (field === 'defaultPrompt' && typeof content === 'string') ||
+          (Array.isArray(content) && content.every((item) => typeof item === 'string')),
+        `${label}.interface.${field} must contain strings`,
       );
+    } else {
+      assert(typeof content === 'string', `${label}.interface.${field} must be a string`);
+    }
+  }
+  assert(isRecord(value.review), `${label}.review must be an object`);
+  const review = value.review;
+  assertOnlyKeys(
+    review,
+    new Set(['test_cases', 'prompts', 'demo_recording_url', 'commerce', 'commerce_description']),
+    `${label}.review`,
+  );
+  validateReviewCases(review.test_cases, `${label}.review.test_cases`);
+  if ('prompts' in review) {
+    assert(
+      Array.isArray(review.prompts) && review.prompts.every((item) => typeof item === 'string' && item.trim().length > 0),
+      `${label}.review.prompts must contain nonempty strings`,
+    );
+  }
+  if ('demo_recording_url' in review) {
+    validateHttpsUrl(review.demo_recording_url, `${label}.review.demo_recording_url`);
+  }
+  if ('commerce_description' in review) {
+    assert(typeof review.commerce_description === 'string', `${label}.review.commerce_description must be a string`);
+  }
+  if ('commerce' in review) {
+    assert(typeof review.commerce === 'boolean', `${label}.review.commerce must be a boolean`);
+  }
+  assert(isRecord(value.publication), `${label}.publication must be an object`);
+  const publication = value.publication;
+  assertOnlyKeys(publication, new Set(['release_notes', 'countries', 'translations']), `${label}.publication`);
+  assert(
+    typeof publication.release_notes === 'string' && publication.release_notes.trim().length > 0,
+    `${label}.publication.release_notes must be a nonempty string`,
+  );
+  if ('countries' in publication) {
+    assert(
+      Array.isArray(publication.countries) &&
+        publication.countries.every((item) => typeof item === 'string' && /^[A-Z]{2}$/.test(item)),
+      `${label}.publication.countries must contain uppercase country codes`,
+    );
+  }
+  if ('translations' in publication && publication.translations !== null) {
+    assert(isRecord(publication.translations), `${label}.publication.translations must be an object`);
+    for (const [locale, translation] of Object.entries(publication.translations)) {
+      assert(locale.trim().length > 0 && isRecord(translation), `${label}.publication.translations is invalid`);
+      assertOnlyKeys(translation, new Set(['subtitle', 'description']), `${label}.publication.translations.${locale}`);
+      for (const [field, content] of Object.entries(translation)) {
+        assert(
+          content === null || typeof content === 'string',
+          `${label}.publication.translations.${locale}.${field} must be a string or null`,
+        );
+      }
+    }
+  }
+}
+
+export function validateReviewCases(value: unknown, label: string) {
+  assert(isRecord(value), `${label} must be an object`);
+  assertOnlyKeys(value, new Set(['positive', 'negative']), label);
+  for (const [kind, count] of [
+    ['positive', 5],
+    ['negative', 3],
+  ] as const) {
+    const cases = value[kind];
+    assert(Array.isArray(cases) && cases.length === count, `${label}.${kind} must contain exactly ${count} cases`);
+    for (const [index, testCase] of cases.entries()) {
+      const caseLabel = `${label}.${kind}[${index}]`;
+      assert(isRecord(testCase), `${caseLabel} must be an object`);
+      assertOnlyKeys(
+        testCase,
+        new Set(['description', 'prompt', 'tools_triggered', 'expected_behavior', 'file_attachment_urls', 'expected_output_url']),
+        caseLabel,
+      );
+      const required =
+        kind === 'positive' ? ['description', 'prompt', 'tools_triggered', 'expected_behavior'] : ['description', 'prompt'];
+      for (const field of required) {
+        assert(
+          typeof testCase[field] === 'string' && testCase[field].trim().length > 0,
+          `${caseLabel}.${field} must be a nonempty string`,
+        );
+      }
+      if (kind === 'positive') {
+        assert(
+          typeof testCase.description === 'string' && testCase.description.length <= 4000,
+          `${caseLabel}.description exceeds 4000 characters`,
+        );
+      }
+      for (const field of ['tools_triggered', 'expected_behavior']) {
+        if (field in testCase) {
+          assert(
+            typeof testCase[field] === 'string' && testCase[field].trim().length > 0,
+            `${caseLabel}.${field} must be a nonempty string`,
+          );
+        }
+      }
+      if ('expected_output_url' in testCase) {
+        validateHttpsUrl(testCase.expected_output_url, `${caseLabel}.expected_output_url`);
+      }
+      if ('file_attachment_urls' in testCase) {
+        assert(
+          Array.isArray(testCase.file_attachment_urls) &&
+            testCase.file_attachment_urls.every((url) => typeof url === 'string' && url.trim().length > 0),
+          `${caseLabel}.file_attachment_urls must contain strings`,
+        );
+        for (const url of testCase.file_attachment_urls) {
+          validateHttpsUrl(url, `${caseLabel}.file_attachment_urls`);
+        }
+      }
     }
   }
 }
@@ -454,6 +609,10 @@ function validateHttpsUrl(value: unknown, label: string) {
     throw new Error(`${label} must be an absolute URL`);
   }
   assert(url.protocol === 'https:' && url.hostname && !url.username && !url.password, `${label} must be credential-free HTTPS`);
+  assert(
+    !Array.from(url.searchParams.keys()).some((key) => /authorization|api[-_]?key|token|secret|password|credential/i.test(key)),
+    `${label} must be credential-free HTTPS`,
+  );
 }
 
 function validateHeaders(value: unknown, label: string) {

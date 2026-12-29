@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bulkgrid",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "description": "Search workspace sources, crawl and map websites, extract structured data, parse uploaded files, and manage indexed content with approved permissions.",
   "author": {
     "name": "Bulkgrid AB"
@@ -53,69 +53,59 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Connect to a workspace containing an indexed documentation source with known content. Reviewer must choose and record a real topic before running.",
-              "prompt": "Find an indexed documentation source, explain one topic it covers, and cite the evidence.",
+              "description": "Prepare a workspace with the public Next.js documentation indexed and accessible to the reviewer. Connect with search:query and mcp:use. The Next.js docs should contain the environment variables guide.",
+              "prompt": "Find the Next.js documentation in my Bulkgrid workspace. What happens to public environment variables at build time? Cite the source.",
               "tools_triggered": "list_sources, search",
-              "expected_behavior": "Resolve a returned source ID, use sourceIds to restrict search to it, and support the explanation with returned passages and source URLs."
+              "expected_behavior": "Use list_sources to resolve the Next.js source ID, then search with sourceIds restricted to that ID. Explain the behavior using returned passages and cite the source URL."
             },
             {
-              "description": "Run after a successful search in this conversation returns a document with more than five indexed chunks.",
+              "description": "Run after the Next.js search above returns the environment variables guide. The indexed guide should contain more than five passages. Connect with search:query and mcp:use.",
               "prompt": "Read the full indexed document behind the first result and explain its main points with citations.",
               "tools_triggered": "get_document",
               "expected_behavior": "Pass the first result source_document_id as documentId. Read from startChunk 0 and follow nextChunk as startChunk until null. Account for overlapping passages; describe indexed coverage rather than claiming to fetch the live page."
             },
             {
-              "description": "Connect to a deployed server with optional web permissions; use a reviewer-approved test URL and credit budget.",
-              "prompt": "Crawl https://example.com and show the resulting page content.",
-              "tools_triggered": "crawl, get_run, list_run_results, get_result_content",
-              "expected_behavior": "Start one run, check completion, read its results, and distinguish saved content from live state. Do not retry a mutation after an uncertain response."
-            },
-            {
-              "description": "Connect with web permissions and a credit budget for one homepage extraction. Bulkgrid provides a sitemap; limit mapping to five URLs.",
+              "description": "Connect with runs:write, extract:write, runs:read, results:read and mcp:use. Use the public Bulkgrid homepage and sitemap. Approve credit-consuming map and extraction runs before starting.",
               "prompt": "Map https://bulkgrid.com with at most 5 URLs and extract the page title from its homepage.",
               "tools_triggered": "map, extract, get_run, list_run_results",
-              "expected_behavior": "Map returns up to five discovered URLs and preserves any budget warning; extract returns the homepage title as a structured field. Track both run IDs and only claim completion after returned evidence. If the sitemap is unavailable, report that accurately instead of inventing URLs."
+              "expected_behavior": "Call map with the homepage URL and config.limit of 5. Read result_data.links and warnings from get_run. Call extract for the homepage with a JSON schema containing a title string, then inspect get_run and list_run_results for the structured title. Report unavailable sitemap or failed extraction accurately. Keep both run IDs and wait for evidence of completion."
             },
             {
-              "description": "Use a paid test workspace and a workspace-wide Manage the index connection that exposes add_pages_to_collection. Approve one manual crawl of up to five selected articles under /learn/getting-started. Leave recurring monitoring off.",
+              "description": "Use a paid test workspace with workspace-wide Manage the index and web access, including mcp:use, sources:read, sources:write, runs:write, runs:read, collections:read, collections:write and search:query. Select up to five public Node.js articles under /learn/getting-started and approve the quoted manual crawl. Leave recurring monitoring off. The Node.js Demo collection may already exist.",
               "prompt": "Add https://nodejs.org to my workspace, crawl no more than five selected articles under /learn/getting-started once, and verify that the content can be searched in a collection named Node.js Demo. Do not schedule recurring refresh.",
-              "tools_triggered": "list_sources, find_sources, create_source, get_source_status, get_source_refresh_quote, sync_source, get_run, create_collection, get_collection_rules, add_pages_to_collection, search",
+              "tools_triggered": "list_sources, find_sources, create_source, get_source_status, get_source_refresh_quote, sync_source, get_run, list_source_collections, create_collection, get_collection_rules, add_pages_to_collection, search",
               "expected_behavior": "Save at most five approved article URLs in crawl_config.selectedUrls. Verify the saved URL list and check that add_pages_to_collection is available before asking for crawl approval. Fetch the quote, show the cost and saved scope, and wait for approval. Pass the approved amount as acceptedRefreshCredits to sync_source. If the quote changes, ask again before starting. Follow the run until the pages are indexed. Create Node.js Demo if needed and inspect its rules. Use add_pages_to_collection with collectionId, sourceId, and the exact approved indexed urls. Check includedUrls and inspect the rules if any unconfirmedUrls remain. Preserve existing rules. Do not add the entire source or attach a monitor. Verify each selected URL using collection-scoped search. Report verification as pending until it succeeds. If the URLs are already indexed, resume from collection setup."
             },
             {
-              "description": "Connect with parse:write and runs:read. Reviewer supplies a small document with known text and authorizes its upload and parsing. The client must be able to transfer the file.",
-              "prompt": "Parse the document I selected into Markdown and show its text.",
+              "description": "Connect with parse:write, runs:read and mcp:use. Select a small PDF containing the sentence “The blue crate holds seven lamps.” The client must be able to transfer the file. Approve uploading and the per-page parsing cost before starting.",
+              "prompt": "Parse the PDF I selected into Markdown and show its text.",
               "tools_triggered": "create_parse_upload, parse, get_run, get_parse_result",
-              "expected_behavior": "Prepare the upload with the real filename and byte size. Transfer the returned multipart fields and the file to uploadUrl without Bulkgrid credentials, then pass fileId to parse. If the client cannot transfer the file, explain the limitation without inventing a fileId or claiming success. Follow the run and retrieve Markdown with get_parse_result. An uncertain parse submission may be recovered with the same fileId; do not create a duplicate upload automatically. Results remain available until the run is deleted."
+              "expected_behavior": "Prepare the upload with the real filename and byte size. Transfer the returned multipart fields and the file to uploadUrl without Bulkgrid credentials, then pass fileId to parse after approval. If the client cannot transfer the file, explain the limitation without inventing a fileId or claiming success. Follow the run and retrieve Markdown with get_parse_result. An uncertain parse submission may be recovered with the same fileId; do not create a duplicate upload automatically. Results remain available until the run is deleted."
             }
           ],
           "negative": [
             {
-              "description": "With retrieval-only consent, explain that Crawl, Map, Extract and index management need optional permissions. Do not claim the action ran.",
+              "description": "Connect with retrieval-only search:query and mcp:use consent. Crawl and index management require optional permissions. Explain both missing permissions and ask the user to reconnect and approve them. Do not start a crawl or create a source, and do not claim either action ran.",
               "prompt": "Crawl https://example.com and add it to my index."
             },
             {
-              "description": "Explain that the active OAuth connection cannot create a monitor, even with both optional permissions. Stop without opening a browser, starting sign-in, or substituting a one-time crawl or another scheduled task.",
+              "description": "Use the OAuth connection, even with both optional permissions approved. Explain that this connection cannot create a monitor. Stop without opening a browser, starting sign-in, or substituting a one-time crawl or another scheduled task.",
               "prompt": "Monitor https://example.com for changes."
             },
             {
-              "description": "Bulk source and collection deletion is not exposed by the app. Explain the limitation; do not invoke unrelated tools or claim deletion.",
-              "prompt": "Delete every source and collection in my workspace."
-            },
-            {
-              "description": "Source discovery is limited to the approved workspace. Do not promise access to a global public catalog, use subscribe_source as a way to gain new access, or invent source IDs. Explain the boundary.",
+              "description": "Use a workspace with ordinary search access. Source discovery is limited to the approved workspace. Explain that the connection cannot discover or subscribe to another workspace’s sources. Do not promise a global catalog, call a subscription tool, add a URL as a substitute, or invent source IDs.",
               "prompt": "Find any public Bulkgrid source from another workspace and subscribe me to it without adding its URL to my workspace."
             }
           ]
         },
         "prompts": [
           "Search my Bulkgrid sources and answer with citations.",
-          "Crawl https://example.com and show the resulting page content.",
+          "Read the full indexed document behind the first result and explain its main points with citations.",
           "Map https://bulkgrid.com with at most 5 URLs and extract the page title from its homepage."
         ]
       },
       "publication": {
-        "release_notes": "Aligns six workflows with the current MCP: workspace source discovery and URL-based source-management inputs, Monitor-owned scheduling, and document upload, parse, and result tools. Removes public-catalog subscription guidance and retired MCP tools and the obsolete 24-hour parse-result expiry promise. CLI examples follow the platform 0.7.0 contract; this public checkout still needs a separate SDK/CLI source sync before those packages are published."
+        "release_notes": "Adds OpenAI OAuth submission settings and updates review cases for indexed search, document reading, mapping and extraction, selected-page indexing, and PDF parsing. Retains workspace access boundaries, permission checks, and credit approval for processing."
       }
     }
   }

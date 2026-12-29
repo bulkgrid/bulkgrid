@@ -16,6 +16,8 @@ import {
   inventoryPackage,
   packageRootFor,
   validatePackageDirectory,
+  validateOpenAiMetadata,
+  validateReviewCases,
 } from './shared.js';
 import type { ExpectedPackages, PluginOutput } from './shared.js';
 
@@ -367,5 +369,196 @@ describe('plugin packaging', () => {
       assert.deepEqual(firstBytes, secondBytes);
     }
     assert.deepEqual(await readFile(firstBuild.recordPath), await readFile(secondBuild.recordPath));
+  });
+});
+
+describe('OpenAI review cases', () => {
+  async function openAiMetadata() {
+    const manifest = parseJsonObject(await readFile(path.join(ROOT, 'packages/agent-core/metadata/plugin.json'), 'utf8'));
+    assert.ok(isRecord(manifest.extensions));
+    const openai = manifest.extensions['com.openai'];
+    assert.ok(isRecord(openai));
+    return openai;
+  }
+
+  it('rejects private and unknown fields throughout OpenAI metadata', async () => {
+    const original = await openAiMetadata();
+    assert.doesNotThrow(() => validateOpenAiMetadata(original, 'openai'));
+    for (const field of ['test_credentials', 'reviewer_instructions', 'client_secret', 'access_token']) {
+      for (const location of ['extension', 'interface', 'review', 'publication', 'case']) {
+        const metadata = structuredClone(original);
+        const review = metadata.review;
+        assert.ok(isRecord(review) && isRecord(review.test_cases) && Array.isArray(review.test_cases.positive));
+        const targets: Record<string, unknown> = {
+          extension: metadata,
+          interface: metadata.interface,
+          review,
+          publication: metadata.publication,
+          case: review.test_cases.positive[0],
+        };
+        const target = targets[location];
+        assert.ok(isRecord(target));
+        target[field] = 'example';
+        assert.throws(() => validateOpenAiMetadata(metadata, 'openai'), new RegExp(field));
+      }
+    }
+  });
+
+  it('validates review prompts and publication release notes', async () => {
+    const original = await openAiMetadata();
+    for (const prompts of [123, [''], ['Valid prompt', 123]]) {
+      const metadata = structuredClone(original);
+      assert.ok(isRecord(metadata.review));
+      metadata.review.prompts = prompts;
+      assert.throws(() => validateOpenAiMetadata(metadata, 'openai'), /prompts/);
+    }
+    for (const releaseNotes of [123, '', '  ']) {
+      const metadata = structuredClone(original);
+      assert.ok(isRecord(metadata.publication));
+      metadata.publication.release_notes = releaseNotes;
+      assert.throws(() => validateOpenAiMetadata(metadata, 'openai'), /release_notes/);
+    }
+  });
+
+  it('requires credential-free HTTPS review URLs', async () => {
+    const original = await openAiMetadata();
+    for (const url of [
+      'http://example.com/demo',
+      'https://user:password@example.com/demo',
+      'https://example.com/demo?token=value',
+    ]) {
+      const metadata = structuredClone(original);
+      assert.ok(isRecord(metadata.review) && isRecord(metadata.review.test_cases));
+      const positive = metadata.review.test_cases.positive;
+      assert.ok(Array.isArray(positive) && isRecord(positive[0]));
+      metadata.review.demo_recording_url = url;
+      assert.throws(() => validateOpenAiMetadata(metadata, 'openai'), /demo_recording_url/);
+      delete metadata.review.demo_recording_url;
+      positive[0].expected_output_url = url;
+      assert.throws(() => validateOpenAiMetadata(metadata, 'openai'), /expected_output_url/);
+      delete positive[0].expected_output_url;
+      positive[0].file_attachment_urls = [url];
+      assert.throws(() => validateOpenAiMetadata(metadata, 'openai'), /file_attachment_urls/);
+    }
+  });
+
+  function reviewCases() {
+    return {
+      positive: Array.from({ length: 5 }, (_, index) => ({
+        description: `Scenario ${index}`,
+        prompt: `Prompt ${index}`,
+        tools_triggered: 'search',
+        expected_behavior: 'Return a cited result.',
+      })),
+      negative: Array.from({ length: 3 }, (_, index) => ({
+        description: `Refusal ${index}`,
+        prompt: `Request ${index}`,
+      })),
+    };
+  }
+
+  it('requires exactly five positive and three negative cases', () => {
+    const cases = reviewCases();
+    assert.doesNotThrow(() => validateReviewCases(cases, 'review'));
+    assert.throws(() => validateReviewCases({ ...cases, positive: cases.positive.slice(1) }, 'review'), /exactly 5/);
+    assert.throws(
+      () => validateReviewCases({ ...cases, negative: [...cases.negative, cases.negative[0]] }, 'review'),
+      /exactly 3/,
+    );
+  });
+
+  it('rejects missing, empty, mistyped, and unknown case fields', () => {
+    for (const field of ['description', 'prompt', 'tools_triggered', 'expected_behavior']) {
+      const cases = reviewCases();
+      const first: Record<string, unknown> = { ...cases.positive[0] };
+      delete first[field];
+      assert.throws(
+        () => validateReviewCases({ ...cases, positive: [first, ...cases.positive.slice(1)] }, 'review'),
+        new RegExp(field),
+      );
+      first[field] = '  ';
+      assert.throws(
+        () => validateReviewCases({ ...cases, positive: [first, ...cases.positive.slice(1)] }, 'review'),
+        new RegExp(field),
+      );
+      first[field] = 123;
+      assert.throws(
+        () => validateReviewCases({ ...cases, positive: [first, ...cases.positive.slice(1)] }, 'review'),
+        new RegExp(field),
+      );
+    }
+    const cases = reviewCases();
+    assert.throws(
+      () =>
+        validateReviewCases(
+          {
+            ...cases,
+            negative: [{ description: 'Refusal' }, ...cases.negative.slice(1)],
+          },
+          'review',
+        ),
+      /prompt/,
+    );
+    assert.throws(
+      () =>
+        validateReviewCases(
+          {
+            ...cases,
+            positive: [{ ...cases.positive[0], description: 'x'.repeat(4001) }, ...cases.positive.slice(1)],
+          },
+          'review',
+        ),
+      /4000/,
+    );
+    assert.throws(
+      () =>
+        validateReviewCases(
+          {
+            ...cases,
+            positive: [{ ...cases.positive[0], unknown: true }, ...cases.positive.slice(1)],
+          },
+          'review',
+        ),
+      /unknown/,
+    );
+    assert.throws(
+      () =>
+        validateReviewCases(
+          {
+            ...cases,
+            positive: [{ ...cases.positive[0], file_attachment_urls: [123] }, ...cases.positive.slice(1)],
+          },
+          'review',
+        ),
+      /file_attachment_urls/,
+    );
+  });
+
+  it('keeps standalone crawl and bulk deletion guidance outside the submitted cases', async () => {
+    const metadata = parseJsonObject(await readFile(path.join(ROOT, 'packages/agent-core/metadata/plugin.json'), 'utf8'));
+    const extensions = metadata.extensions;
+    assert.ok(isRecord(extensions));
+    const openai = extensions['com.openai'];
+    assert.ok(isRecord(openai) && isRecord(openai.review));
+    const cases = openai.review.test_cases;
+    validateReviewCases(cases, 'review');
+    assert.ok(isRecord(cases) && Array.isArray(cases.positive) && Array.isArray(cases.negative));
+    assert.ok(
+      !cases.positive.some(
+        (item: unknown) => isRecord(item) && item.prompt === 'Crawl https://example.com and show the resulting page content.',
+      ),
+    );
+    assert.ok(
+      !cases.negative.some(
+        (item: unknown) => isRecord(item) && item.prompt === 'Delete every source and collection in my workspace.',
+      ),
+    );
+
+    const crawl = await readFile(path.join(ROOT, 'skills/bulkgrid-crawl/SKILL.md'), 'utf8');
+    const sources = await readFile(path.join(ROOT, 'skills/bulkgrid-sources/SKILL.md'), 'utf8');
+    assert.match(crawl, /get_result_content/);
+    assert.match(crawl, /saved page results/);
+    assert.match(sources, /delete every source or collection/);
+    assert.match(sources, /no bulk deletion tool/);
   });
 });

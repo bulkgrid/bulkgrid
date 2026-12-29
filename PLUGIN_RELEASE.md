@@ -38,9 +38,11 @@ The platform SDK/CLI are 0.7.0; this public checkout's CLI is still 0.5.0. Align
 
 ## MCP submission checks
 
-Upload the portable ZIP through **With MCP** in the OpenAI Plugins dashboard. Verify the domain, connect Bulkgrid with OAuth, and check that the scan lists the intended tools. After approval and publication, users install Bulkgrid from the directory and sign in when prompted. They do not add an MCP URL themselves.
+Upload only the `bulkgrid-openai.zip` candidate through **With MCP** in the OpenAI Plugins dashboard. Verify the domain, connect Bulkgrid with OAuth, and check that the scan lists the intended tools. After approval and publication, users install Bulkgrid from the directory and sign in when prompted. They do not add an MCP URL themselves.
 
-Bulkgrid advertises dynamic client registration through OAuth discovery. Keep the portable MCP configuration to the transport and URL for local Codex installs. Codex `0.167.0-alpha.3.2` discovered the server with this configuration but skipped it when the server entry included OpenAI's OAuth extension. If the submission dashboard requires explicit settings, prepare a separate submission ZIP and verify the hosted install before publishing.
+Bulkgrid advertises dynamic client registration through OAuth discovery. Keep the portable MCP configuration to the transport and URL for local Codex installs. Codex `0.167.0-alpha.3.2` discovered the server with this configuration but skipped it when the server entry included OpenAI's OAuth extension.
+
+Run `npm run plugins:submission` after the normal build. This command creates a new temporary directory and prints the candidate ZIP path. Inspect the adjacent extracted folder. Only this ZIP adds the OAuth settings from `packages/agent-core/metadata/openai-auth.json`. The [OpenAI package guide](https://developers.openai.com/plugins/build/plugins) requires a server extension that the [portable schema](https://agent-plugins.org/schemas/1.0.0/mcp.schema.json) rejects. Keep this ZIP out of client releases. Confirm discovery values and test the hosted install before submission.
 
 For local ChatGPT testing, follow [OpenAI's registered connection instructions](https://developers.openai.com/plugins/build/plugins#create-and-test-a-plugin-locally-with-an-mcp-server). Keep the local `.app.json` mapping out of the public ZIP.
 
@@ -49,7 +51,7 @@ Automated package tests do not replace these live checks:
 
 - Test ChatGPT on desktop and mobile with a populated test workspace. Record the client version, date, package version, and results.
 - Test source and collection restrictions, document pagination, citations, expired authorization, revocation, invalid arguments, and quota errors.
-- Review the consent screen. Make sure that it explains the requested retrieval permissions and does not request source-management access.
+- Review the consent screen. Make sure that it explains the requested retrieval permissions and leaves source management optional.
 - Inspect populated tool responses. Keep citation and navigation fields, and exclude internal storage IDs, ranking diagnostics, and unrelated metadata.
 - Provide reviewers with a fully featured demo account and sample data through the submission process. Do not commit credentials or send them in chat. Reviewers must not need a new signup or an inaccessible second authentication step.
 - Make sure that the published privacy policy describes actual data collection, recipients, retention timelines, and user controls. Include the treatment of MCP queries, operational logs, indexed content, and backups. Do not invent retention periods.
@@ -105,7 +107,7 @@ Keep private review users, account identifiers and submission notes outside this
 
 | Channel | Prepared input | External requirement |
 | --- | --- | --- |
-| OpenAI directory | Portable ZIP and listing metadata | Authorized organization, policy and demonstration material, MCP review, approval |
+| OpenAI directory | OpenAI submission ZIP and listing metadata | Authorized organization, policy and demonstration material, MCP review, approval |
 | Claude marketplace | Native bundle and `.claude-plugin/marketplace.json` | Clean install and update evidence, accepted catalog commit, directory submission if selected |
 | Cursor marketplace | Portable bundle and `.cursor-plugin/marketplace.json` | Public repository submission and review |
 | Copilot in VS Code | Repository marketplace candidate | Tested VS Code surface, marketplace discovery evidence |
